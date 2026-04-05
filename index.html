@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>findout, the gamified survey your team actually wants to fill in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --espresso: #1C1612;
+  --espresso-soft: #2A211A;
+  --terra: #C4533A;
+  --clay: #E8A87C;
+  --sand: #D4CFC7;
+  --linen: #F5EDE3;
+  --linen-dim: #EDE3D5;
+  --white: #FFFFFF;
+  --t2: #6B5C50;
+  --t3: #9C8B7E;
+  --t4: #C4B8AE;
+  --border: rgba(28,22,18,0.08);
+  --border-med: rgba(28,22,18,0.13);
+}
+
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--linen);
+  color: var(--espresso);
+  overflow-x: hidden;
+}
+
+/* noise overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 999; opacity: 0.6;
+}
+
+/* ── KEYFRAMES ── */
+@keyframes fadeUp { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+@keyframes barGrow { from{width:0} }
+@keyframes slideIn { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+@keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+.anim-0 { opacity:0; animation: fadeUp .7s ease .1s forwards; }
+.anim-1 { opacity:0; animation: fadeUp .7s ease .25s forwards; }
+.anim-2 { opacity:0; animation: fadeUp .7s ease .4s forwards; }
+.anim-3 { opacity:0; animation: fadeUp .7s ease .55s forwards; }
+.anim-4 { opacity:0; animation: fadeUp .8s ease .7s forwards; }
+
+.reveal { opacity:0; transform:translateY(32px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 62px;
+  background: rgba(245,237,227,0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  display: flex; align-items: center;
+  padding: 0 2.5rem;
+  justify-content: space-between;
+}
+
+.nav-logo { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.nav-logo-text {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:19px; font-weight:800;
+  color:var(--espresso); letter-spacing:-0.5px;
+}
+
+.nav-links { display:flex; align-items:center; gap:2rem; list-style:none; }
+.nav-links a { font-size:14px; color:var(--t3); text-decoration:none; transition:color .2s; }
+.nav-links a:hover { color:var(--espresso); }
+
+.nav-right { display:flex; align-items:center; gap:10px; }
+.nav-ghost {
+  font-size:13px; font-weight:500;
+  color:var(--t2); text-decoration:none;
+  padding:7px 16px;
+  border:1px solid var(--border-med);
+  border-radius:100px;
+  transition:all .2s;
+}
+.nav-ghost:hover { border-color:var(--espresso); color:var(--espresso); }
+.nav-cta {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:13px; font-weight:700;
+  background:var(--espresso); color:var(--linen);
+  padding:8px 18px; border-radius:100px;
+  text-decoration:none;
+  transition:background .2s, transform .15s;
+}
+.nav-cta:hover { background:var(--terra); transform:translateY(-1px); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  padding: 120px 2.5rem 80px;
+  display: flex; flex-direction:column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+
+.hero-blob { position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; }
+.hb1 { width:580px;height:580px; background:var(--terra); opacity:.11; top:-160px;right:-140px; }
+.hb2 { width:380px;height:380px; background:var(--clay); opacity:.18; bottom:-80px;left:-100px; }
+.hb3 { width:260px;height:260px; background:var(--terra); opacity:.07; top:42%;left:52%;transform:translate(-50%,-50%); }
+
+.hero-eyebrow {
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--espresso); color:var(--clay);
+  font-size:12px; font-weight:500;
+  padding:6px 14px; border-radius:100px;
+  margin-bottom:2rem; letter-spacing:.05em;
+}
+.eyebrow-dot { width:6px;height:6px;border-radius:50%;background:var(--terra); animation:pulse 2s ease-in-out infinite; }
+
+.hero-headline {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(54px,9vw,104px);
+  font-weight:800;
+  line-height:.93;
+  letter-spacing:-3.5px;
+  color:var(--espresso);
+  max-width:860px;
+  margin-bottom:1.5rem;
+}
+.hero-headline em { font-style:normal; color:var(--terra); }
+
+.hero-sub {
+  font-size:18px; font-weight:300;
+  color:var(--t3); max-width:440px;
+  line-height:1.65; margin-bottom:2.5rem;
+}
+
+.hero-actions { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; justify-content:center; }
+.btn-primary {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px; font-weight:700;
+  background:var(--espresso); color:var(--linen);
+  padding:14px 28px; border-radius:100px;
+  text-decoration:none; border:none; cursor:pointer;
+  transition:background .2s, transform .15s;
+  display:inline-block;
+}
+.btn-primary:hover { background:var(--terra); transform:translateY(-2px); }
+.btn-text {
+  font-size:14px; font-weight:400; color:var(--t3);
+  text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+  transition:color .2s;
+}
+.btn-text:hover { color:var(--espresso); }
+
+/* HERO FLOATING CARD */
+.hero-card-wrap {
+  margin-top:5rem;
+  position:relative;
+  width:100%; max-width:480px;
+  animation:float 7s ease-in-out infinite;
+}
+.hero-card {
+  background:var(--espresso);
+  border-radius:22px;
+  overflow:hidden;
+  box-shadow: 0 48px 96px rgba(28,22,18,.28), 0 12px 28px rgba(28,22,18,.12);
+}
+.hc-head {
+  padding:16px 20px 14px;
+  border-bottom:1px solid rgba(245,237,227,.07);
+  display:flex; align-items:flex-start; justify-content:space-between;
+}
+.hc-q { font-size:14px;font-weight:500;color:var(--linen);max-width:260px;line-height:1.4; }
+.hc-badge {
+  font-size:10px;font-weight:500;
+  padding:3px 10px;border-radius:100px;
+  background:rgba(196,83,58,.28);color:var(--clay);
+  white-space:nowrap;letter-spacing:.04em;
+}
+.hc-bars { padding:14px 20px; display:flex;flex-direction:column;gap:11px; }
+.hc-bar-row { display:flex;align-items:center;gap:12px; }
+.hc-lbl { font-size:12px;color:rgba(245,237,227,.45);width:24px; }
+.hc-track { flex:1;height:8px;border-radius:4px;background:rgba(245,237,227,.07);overflow:hidden; }
+.hc-fill { height:100%;border-radius:4px;width:0;transition:width 1.2s cubic-bezier(.34,1.56,.64,1); }
+.fill-yes { background:var(--terra); }
+.fill-no  { background:rgba(232,168,124,.35); }
+.hc-pct { font-size:13px;font-weight:500;color:var(--linen);width:32px;text-align:right; }
+.hc-foot {
+  padding:12px 20px;
+  border-top:1px solid rgba(245,237,227,.07);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.hc-meta { font-size:11px;color:rgba(245,237,227,.3); }
+.hc-btn {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px;font-weight:700;
+  background:var(--clay);color:var(--espresso);
+  border:none;border-radius:9px;padding:7px 16px;cursor:pointer;
+  transition:background .15s;
+}
+.hc-btn:hover { background:var(--linen); }
+
+/* floating chips */
+.float-chip {
+  position:absolute;
+  background:white;
+  border-radius:12px;
+  padding:9px 14px;
+  box-shadow:0 12px 32px rgba(28,22,18,.16);
+  font-size:12px;font-weight:500;color:var(--espresso);
+  display:flex;align-items:center;gap:8px;
+  white-space:nowrap;
+}
+.chip-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+.chip-left  { left:-90px;top:28%; animation:float 5.5s ease-in-out infinite 1.2s; }
+.chip-right { right:-76px;top:62%; animation:float 5.5s ease-in-out infinite 2s; }
+
+/* ── LOGOS STRIP ── */
+.logos-strip {
+  padding:3rem 0;
+  border-top:1px solid var(--border);
+  overflow:hidden;
+}
+.logos-label {
+  text-align:center;
+  font-size:11px;font-weight:500;
+  text-transform:uppercase;letter-spacing:.12em;
+  color:var(--t4);margin-bottom:1.75rem;
+}
+.marquee-wrap { display:flex;gap:0;overflow:hidden; }
+.marquee-track {
+  display:flex;gap:4rem;align-items:center;
+  animation:marquee 28s linear infinite;
+  flex-shrink:0;
+}
+.marquee-item {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:700;
+  color:var(--espresso);letter-spacing:-.3px;
+  opacity:.25;white-space:nowrap;
+}
+
+/* ── PROBLEM SECTION ── */
+.problem-section { background:var(--espresso); padding:6rem 2.5rem; }
+.section-inner { max-width:1080px;margin:0 auto; }
+
+.section-label {
+  font-size:11px;font-weight:500;
+  text-transform:uppercase;letter-spacing:.12em;
+  color:var(--clay);margin-bottom:.75rem;
+}
+.section-title {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(36px,5vw,58px);
+  font-weight:800;letter-spacing:-2px;line-height:1.0;
+  color:var(--espresso);margin-bottom:1.25rem;
+}
+.section-title.light { color:var(--linen); }
+.section-title em { font-style:normal;color:var(--terra); }
+.section-sub {
+  font-size:17px;font-weight:300;
+  line-height:1.65;max-width:480px;
+}
+
+.problem-grid {
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  gap:1.5px;margin-top:4rem;
+  background:rgba(245,237,227,.07);
+  border-radius:20px;overflow:hidden;
+}
+.prob-card {
+  background:#231C17;
+  padding:2rem;
+  position:relative;overflow:hidden;
+  transition:background .2s;
+}
+.prob-card:hover { background:#261F1A; }
+.prob-card::after {
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--terra);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .4s ease;
+}
+.prob-card:hover::after { transform:scaleX(1); }
+.prob-num {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:52px;font-weight:800;
+  color:var(--terra);opacity:.65;
+  line-height:1;margin-bottom:.75rem;
+}
+.prob-title {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:18px;font-weight:700;
+  color:var(--linen);margin-bottom:.75rem;
+  letter-spacing:-.3px;
+}
+.prob-text { font-size:13px;font-weight:300;color:rgba(245,237,227,.4);line-height:1.7; }
+
+/* ── HOW IT WORKS ── */
+.hiw-section { padding:6rem 2.5rem; }
+.hiw-grid {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:5rem;align-items:center;margin-top:4rem;
+}
+.hiw-steps { display:flex;flex-direction:column;gap:0; }
+.hiw-step {
+  display:flex;gap:1.5rem;
+  padding:1.5rem 0;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;transition:all .2s;
+}
+.hiw-step:last-child { border-bottom:none; }
+.step-num {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px;font-weight:700;
+  color:var(--t4);width:28px;flex-shrink:0;padding-top:3px;
+  transition:color .2s;
+}
+.hiw-step.active .step-num { color:var(--terra); }
+.step-title {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:18px;font-weight:700;
+  color:var(--espresso);letter-spacing:-.3px;
+  margin-bottom:6px;opacity:.28;transition:opacity .2s;
+}
+.hiw-step.active .step-title { opacity:1; }
+.step-text {
+  font-size:14px;font-weight:300;
+  color:var(--t3);line-height:1.65;
+  max-height:0;overflow:hidden;transition:max-height .3s ease;
+}
+.hiw-step.active .step-text { max-height:90px; }
+
+.hiw-visual {
+  background:var(--espresso);
+  border-radius:24px;padding:2rem;
+  aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.hiw-glow {
+  position:absolute;width:300px;height:300px;
+  background:var(--terra);border-radius:50%;
+  filter:blur(80px);opacity:.15;
+}
+
+/* mini poll cards in visual */
+.mini-mkts { display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;position:relative;z-index:1; }
+.mm {
+  background:rgba(245,237,227,.05);
+  border:1px solid rgba(245,237,227,.08);
+  border-radius:13px;padding:13px 15px;
+}
+.mm-q { font-size:12px;color:rgba(245,237,227,.65);margin-bottom:9px;font-weight:400;line-height:1.4; }
+.mm-bar-row { display:flex;align-items:center;gap:8px;margin-bottom:5px; }
+.mm-bar-row:last-child { margin-bottom:0; }
+.mm-lbl { font-size:11px;color:rgba(245,237,227,.28);width:22px; }
+.mm-track { flex:1;height:5px;border-radius:3px;background:rgba(245,237,227,.07);overflow:hidden; }
+.mm-fill-a { height:100%;border-radius:3px;background:var(--terra); }
+.mm-fill-b { height:100%;border-radius:3px;background:rgba(232,168,124,.35); }
+.mm-pct { font-size:11px;font-weight:500;color:rgba(245,237,227,.55);width:28px;text-align:right; }
+
+/* ── FEATURES ── */
+.features-section { background:var(--linen-dim);padding:6rem 2.5rem; }
+.features-grid {
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1.5rem;margin-top:4rem;
+}
+.feat-card {
+  background:var(--linen);
+  border-radius:22px;padding:2rem;
+  border:1px solid var(--border);
+  transition:transform .2s,box-shadow .2s;
+}
+.feat-card:hover { transform:translateY(-5px);box-shadow:0 24px 48px rgba(28,22,18,.08); }
+.feat-icon {
+  width:46px;height:46px;
+  background:var(--espresso);
+  border-radius:13px;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:1.25rem;
+}
+.feat-title {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:17px;font-weight:700;
+  color:var(--espresso);letter-spacing:-.3px;
+  margin-bottom:.6rem;
+}
+.feat-text { font-size:14px;font-weight:300;color:var(--t3);line-height:1.65; }
+
+/* ── DECK SECTION ── */
+.deck-section { padding:6rem 2.5rem; }
+.deck-grid {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:5rem;align-items:center;margin-top:4rem;
+}
+.deck-cards-wrap {
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.deck-card {
+  border-radius:16px;padding:16px;
+  border:1px solid var(--border);
+  transition:transform .2s,box-shadow .2s;
+}
+.deck-card:hover { transform:translateY(-3px);box-shadow:0 12px 28px rgba(28,22,18,.07); }
+.deck-card.fun { background:#FFF5F1;border-color:rgba(196,83,58,.18); }
+.deck-card.sentiment { background:var(--white);border-color:var(--border); }
+.deck-card.bold { background:var(--espresso);border-color:transparent; }
+.deck-card.strategy { background:var(--linen-dim);border-color:var(--border); }
+.dc-cat {
+  font-size:9px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.1em;
+  margin-bottom:6px;
+}
+.dc-cat.fun { color:var(--terra); }
+.dc-cat.sentiment { color:var(--t3); }
+.dc-cat.bold { color:rgba(232,168,124,.65); }
+.dc-cat.strategy { color:var(--t3); }
+.dc-q { font-size:12px;font-weight:500;line-height:1.45;margin-bottom:6px; }
+.deck-card.bold .dc-q { color:var(--linen); }
+.deck-card:not(.bold) .dc-q { color:var(--espresso); }
+.dc-tone { font-size:10px; }
+.dc-tone.fun { color:var(--terra); }
+.dc-tone.sentiment,.dc-tone.strategy { color:var(--t4); }
+.dc-tone.bold { color:rgba(232,168,124,.45); }
+
+.deck-copy {}
+.deck-copy .section-sub { margin-bottom:1.5rem;max-width:400px; }
+.deck-badge {
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--espresso);color:var(--clay);
+  font-size:12px;font-weight:500;
+  padding:6px 14px;border-radius:100px;
+  margin-bottom:1.25rem;
+}
+
+/* ── QUOTE ── */
+.quote-section {
+  background:var(--terra);
+  padding:5rem 2.5rem;text-align:center;
+}
+.quote-text {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(26px,4vw,46px);
+  font-weight:800;color:var(--linen);
+  letter-spacing:-1.5px;line-height:1.12;
+  max-width:780px;margin:0 auto 1.5rem;
+}
+.quote-attr { font-size:14px;font-weight:400;color:rgba(245,237,227,.5); }
+.quote-attr strong { color:rgba(245,237,227,.8);font-weight:500; }
+
+/* ── PRICING ── */
+.pricing-section { padding:6rem 2.5rem; }
+.pricing-grid {
+  display:grid;grid-template-columns:1fr 1fr 1fr 1fr;
+  gap:1.5rem;margin-top:4rem;align-items:start;
+}
+.price-card {
+  background:var(--linen);
+  border-radius:22px;padding:2rem;
+  border:1.5px solid var(--border-med);
+  transition:transform .2s;
+}
+.price-card:hover { transform:translateY(-4px); }
+.price-card.featured {
+  background:var(--espresso);
+  border-color:var(--espresso);
+  transform:scale(1.04);
+}
+.price-card.featured:hover { transform:scale(1.04) translateY(-4px); }
+.price-badge {
+  display:inline-block;font-size:10px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;
+  padding:3px 10px;border-radius:100px;
+  margin-bottom:1.25rem;
+}
+.pb-free { background:rgba(196,83,58,.1);color:var(--terra); }
+.pb-starter { background:rgba(196,83,58,.12);color:var(--terra); }
+.pb-pop { background:rgba(196,83,58,.25);color:var(--clay); }
+.pb-ent { background:rgba(28,22,18,.06);color:var(--t3); }
+.price-plan {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:20px;font-weight:700;
+  color:var(--espresso);letter-spacing:-.3px;margin-bottom:.5rem;
+}
+.price-card.featured .price-plan { color:var(--linen); }
+.price-num {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:38px;font-weight:800;
+  color:var(--espresso);letter-spacing:-2px;
+  line-height:1;margin-bottom:.25rem;
+}
+.price-card.featured .price-num { color:var(--linen); }
+.price-per { font-size:13px;color:var(--t4);margin-bottom:1.5rem; }
+.price-card.featured .price-per { color:rgba(245,237,227,.35); }
+.price-divider { border:none;border-top:1px solid var(--border);margin:1.25rem 0; }
+.price-card.featured .price-divider { border-color:rgba(245,237,227,.1); }
+.price-feature {
+  display:flex;align-items:flex-start;gap:9px;
+  font-size:13px;font-weight:400;color:var(--t3);
+  margin-bottom:9px;line-height:1.4;
+}
+.price-card.featured .price-feature { color:rgba(245,237,227,.5); }
+.pf-check {
+  width:15px;height:15px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.pfc-free { background:rgba(196,83,58,.1); }
+.pfc-feat { background:rgba(196,83,58,.25); }
+.pfc-ent  { background:rgba(28,22,18,.07); }
+.price-btn {
+  display:block;text-align:center;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:14px;font-weight:700;
+  padding:12px;border-radius:13px;
+  text-decoration:none;margin-top:1.5rem;
+  border:none;cursor:pointer;width:100%;
+  transition:all .2s;
+}
+.pb-outline { background:transparent;border:1.5px solid var(--border-med);color:var(--espresso); }
+.pb-outline:hover { background:var(--espresso);color:var(--linen);border-color:var(--espresso); }
+.pb-fill { background:var(--terra);color:var(--linen); }
+.pb-fill:hover { background:var(--clay);color:var(--espresso); }
+.pb-dark { background:var(--linen);color:var(--espresso); }
+.pb-dark:hover { background:var(--clay); }
+
+/* ── CTA ── */
+.cta-section {
+  background:var(--espresso);
+  text-align:center;padding:8rem 2.5rem;
+  position:relative;overflow:hidden;
+}
+.cta-glow {
+  position:absolute;width:500px;height:500px;
+  background:var(--terra);border-radius:50%;
+  filter:blur(120px);opacity:.15;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.cta-title {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(42px,7vw,80px);
+  font-weight:800;color:var(--linen);
+  letter-spacing:-3px;line-height:.95;
+  margin-bottom:1.5rem;position:relative;z-index:1;
+}
+.cta-title em { color:var(--clay);font-style:normal; }
+.cta-sub {
+  font-size:16px;font-weight:300;
+  color:rgba(245,237,227,.4);
+  margin-bottom:2.5rem;position:relative;z-index:1;
+}
+.cta-actions { display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;position:relative;z-index:1; }
+.btn-light {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:700;
+  background:var(--linen);color:var(--espresso);
+  padding:14px 28px;border-radius:100px;
+  text-decoration:none;transition:background .2s,transform .15s;
+  display:inline-block;
+}
+.btn-light:hover { background:var(--clay);transform:translateY(-2px); }
+.btn-ghost-light {
+  font-size:14px;font-weight:400;
+  color:rgba(245,237,227,.4);
+  text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  padding:14px 0;transition:color .2s;
+}
+.btn-ghost-light:hover { color:var(--linen); }
+
+/* ── FOOTER ── */
+footer {
+  background:#130F0B;
+  padding:3rem 2.5rem;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:1rem;
+}
+.footer-logo { display:flex;align-items:center;gap:10px; }
+.footer-logo-text {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:16px;font-weight:700;
+  color:rgba(245,237,227,.4);letter-spacing:-.3px;
+}
+.footer-links { display:flex;gap:1.5rem; }
+.footer-links a { font-size:13px;color:rgba(245,237,227,.25);text-decoration:none;transition:color .2s; }
+.footer-links a:hover { color:rgba(245,237,227,.6); }
+.footer-copy { font-size:12px;color:rgba(245,237,227,.15); }
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .nav-links,.nav-ghost { display:none; }
+  .problem-grid,.features-grid,.pricing-grid { grid-template-columns:1fr; }
+  .hiw-grid,.deck-grid { grid-template-columns:1fr; }
+  .hiw-visual { display:none; }
+  .chip-left,.chip-right { display:none; }
+  footer { flex-direction:column;align-items:flex-start; }
+  .price-card.featured { transform:none; }
+  .price-card.featured:hover { transform:translateY(-4px); }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <svg width="28" height="30" viewBox="0 0 52 56" fill="none">
+      <rect x="2" y="2" width="42" height="34" rx="11" fill="#C4533A"/>
+      <circle cx="14" cy="19" r="3.8" fill="#F5EDE3"/>
+      <circle cx="24" cy="19" r="3.8" fill="#F5EDE3" opacity="0.6"/>
+      <circle cx="34" cy="19" r="3.8" fill="#F5EDE3" opacity="0.25"/>
+      <path d="M10 36 L2 52 L22 36Z" fill="#C4533A"/>
+    </svg>
+    <span class="nav-logo-text">findout</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how-it-works">how it works</a></li>
+    <li><a href="#features">features</a></li>
+    <li><a href="#pricing">pricing</a></li>
+  </ul>
+  <div class="nav-right">
+    <a href="#" class="nav-ghost">sign in</a>
+    <a href="#" class="nav-cta">get early access →</a>
+  </div>
+</nav>
+
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-blob hb1"></div>
+  <div class="hero-blob hb2"></div>
+  <div class="hero-blob hb3"></div>
+
+  <div class="hero-eyebrow anim-0">
+    <div class="eyebrow-dot"></div>
+    surveys, but actually fun
+  </div>
+
+  <h1 class="hero-headline anim-1">
+    find out what your<br>company <em>really thinks.</em>
+  </h1>
+
+  <p class="hero-sub anim-2">
+    the gamified survey your team actually wants to fill in, and the honest signal leadership actually needs.
+  </p>
+
+  <div class="hero-actions anim-3">
+    <a href="#" class="btn-primary">get early access →</a>
+    <a href="#how-it-works" class="btn-text">see how it works ↓</a>
+  </div>
+
+  <div class="hero-card-wrap anim-4" id="heroCard">
+    <div class="float-chip chip-left">
+      <div class="chip-dot" style="background:var(--terra)"></div>
+      41 people weighed in
+    </div>
+    <div class="float-chip chip-right">
+      <div class="chip-dot" style="background:var(--clay)"></div>
+      engineering · live
+    </div>
+
+    <div class="hero-card">
+      <div class="hc-head">
+        <div class="hc-q">Will we hit our Q3 revenue target?</div>
+        <div class="hc-badge">open · 5d left</div>
+      </div>
+      <div class="hc-bars">
+        <div class="hc-bar-row">
+          <div class="hc-lbl">yes</div>
+          <div class="hc-track"><div class="hc-fill fill-yes" id="heroYes"></div></div>
+          <div class="hc-pct">37%</div>
+        </div>
+        <div class="hc-bar-row">
+          <div class="hc-lbl">no</div>
+          <div class="hc-track"><div class="hc-fill fill-no" id="heroNo"></div></div>
+          <div class="hc-pct">63%</div>
+        </div>
+      </div>
+      <div class="hc-foot">
+        <span class="hc-meta">41 people weighed in · ⚠ divergence</span>
+        <button class="hc-btn">vote →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- LOGOS STRIP -->
+<div class="logos-strip">
+  <div class="logos-label">trusted by forward-thinking teams</div>
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="marquee-item">Meridian</span>
+      <span class="marquee-item">Stockfield</span>
+      <span class="marquee-item">Palova</span>
+      <span class="marquee-item">Runwell</span>
+      <span class="marquee-item">Helix</span>
+      <span class="marquee-item">Arcform</span>
+      <span class="marquee-item">Lentil</span>
+      <span class="marquee-item">Breva</span>
+      <span class="marquee-item">Meridian</span>
+      <span class="marquee-item">Stockfield</span>
+      <span class="marquee-item">Palova</span>
+      <span class="marquee-item">Runwell</span>
+      <span class="marquee-item">Helix</span>
+      <span class="marquee-item">Arcform</span>
+      <span class="marquee-item">Lentil</span>
+      <span class="marquee-item">Breva</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- PROBLEM -->
+<section class="problem-section">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">the problem</div>
+      <h2 class="section-title light">leadership flies blind.<br><em>every single day.</em></h2>
+      <p class="section-sub" style="color:rgba(245,237,227,.4)">your team sees the cracks before you do. peer-reviewed research from Oxford, Harvard, and Caltech proves it. findout gives them a safe, anonymous way to say so, before it becomes a missed quarter.</p>
+    </div>
+    <div class="problem-grid reveal" style="transition-delay:.15s">
+      <div class="prob-card">
+        <div class="prob-num">74%</div>
+        <div class="prob-title">of employees stay silent</div>
+        <div class="prob-text">when they disagree with a leadership decision. documented across decades of research on preference falsification: people say what is safe, not what is true. (Kuran, 1995, Harvard University Press)</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">25%</div>
+        <div class="prob-title">more accurate than expert forecasts</div>
+        <div class="prob-text">gamified employee surveys outperformed internal expert forecasts by a 25% reduction in mean-squared error at Google and Ford. hp's system beat official forecasts 75% of the time. (Cowgill &amp; Zitzewitz, Review of Economic Studies, Oxford, 2015)</div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-num">4 cases</div>
+        <div class="prob-title">where management suppressed the signal</div>
+        <div class="prob-text">in documented corporate deployments, management shut down the survey system after it correctly forecast serious problems, in at least one case the project became "a high-profile debacle most readers would recognise." (Cowgill &amp; Zitzewitz, 2015)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" class="hiw-section">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">how it works</div>
+      <h2 class="section-title">dead simple.<br><em>surprisingly deep.</em></h2>
+    </div>
+    <div class="hiw-grid">
+      <div class="hiw-steps reveal">
+        <div class="hiw-step active" onclick="setStep(0)">
+          <div class="step-num">01</div>
+          <div>
+            <div class="step-title">post a question</div>
+            <div class="step-text">anything from "will we ship on time?" to "is the new process working?" fun questions, sentiment questions, bold strategy questions. findout works for all of them.</div>
+          </div>
+        </div>
+        <div class="hiw-step" onclick="setStep(1)">
+          <div class="step-num">02</div>
+          <div>
+            <div class="step-title">your team weighs in</div>
+            <div class="step-text">employees vote and earn accuracy scores over time. research shows this single design choice makes honest responses the rational strategy: the cost of voting dishonestly is now measurable. (Wolfers &amp; Zitzewitz, Journal of Economic Perspectives, 2004)</div>
+          </div>
+        </div>
+        <div class="hiw-step" onclick="setStep(2)">
+          <div class="step-num">03</div>
+          <div>
+            <div class="step-title">signal surfaces in real time</div>
+            <div class="step-text">watch results shift as more people participate. when 70% of your team votes that a project will fail, that's not a poll, that's a warning you can act on before it's too late.</div>
+          </div>
+        </div>
+        <div class="hiw-step" onclick="setStep(3)">
+          <div class="step-num">04</div>
+          <div>
+            <div class="step-title">decisions get better</div>
+            <div class="step-text">over time, findout shows who your most accurate voices are, which teams are misaligned, and exactly where leadership and reality diverge. finally, a mirror.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hiw-visual reveal" style="transition-delay:.2s">
+        <div class="hiw-glow"></div>
+        <div class="mini-mkts">
+          <div class="mm">
+            <div class="mm-q">Will we launch before the competitor?</div>
+            <div class="mm-bar-row"><div class="mm-lbl">yes</div><div class="mm-track"><div class="mm-fill-a" style="width:71%"></div></div><div class="mm-pct">71%</div></div>
+            <div class="mm-bar-row"><div class="mm-lbl">no</div><div class="mm-track"><div class="mm-fill-b" style="width:29%"></div></div><div class="mm-pct">29%</div></div>
+          </div>
+          <div class="mm">
+            <div class="mm-q">Is our engineering team actually happy?</div>
+            <div class="mm-bar-row"><div class="mm-lbl">yes</div><div class="mm-track"><div class="mm-fill-a" style="width:36%"></div></div><div class="mm-pct">36%</div></div>
+            <div class="mm-bar-row"><div class="mm-lbl">no</div><div class="mm-track"><div class="mm-fill-b" style="width:64%"></div></div><div class="mm-pct">64%</div></div>
+          </div>
+          <div class="mm">
+            <div class="mm-q">Will Q4 OKRs be hit across the board?</div>
+            <div class="mm-bar-row"><div class="mm-lbl">yes</div><div class="mm-track"><div class="mm-fill-a" style="width:41%"></div></div><div class="mm-pct">41%</div></div>
+            <div class="mm-bar-row"><div class="mm-lbl">no</div><div class="mm-track"><div class="mm-fill-b" style="width:59%"></div></div><div class="mm-pct">59%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FEATURES -->
+<section id="features" class="features-section">
+  <div class="section-inner">
+    <div class="reveal">
+      <div class="section-label">features</div>
+      <h2 class="section-title">built for teams that<br><em>move fast.</em></h2>
+    </div>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <div class="feat-title">self-hosted by default</div>
+        <div class="feat-text">your data never leaves your servers. fully open-core, source-available under the Sustainable Use License. deployable in under 10 minutes.</div>
+      </div>
+      <div class="feat-card reveal" style="transition-delay:.08s">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div class="feat-title">commit-then-reveal</div>
+        <div class="feat-text">votes are hidden until the poll closes, then everyone sees results at once. laboratory experiments confirm this eliminates information cascades: no participant can anchor the group because all responses are submitted independently. (Jian &amp; Sami, Management Science, 2012)</div>
+      </div>
+      <div class="feat-card reveal" style="transition-delay:.16s">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="feat-title">accuracy scores</div>
+        <div class="feat-text">track who your most accurate voices are over time. research at Google found accuracy improves with tenure, and less accurate participants self-select out of scored questions. (Cowgill, UC Berkeley, 2015)</div>
+      </div>
+      <div class="feat-card reveal" style="transition-delay:.08s">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+        </div>
+        <div class="feat-title">slack & notion native</div>
+        <div class="feat-text">post polls from slack with a slash command. results sync to notion. zero new tabs, zero new habits. lives where your team already lives.</div>
+      </div>
+      <div class="feat-card reveal" style="transition-delay:.16s">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="feat-title">divergence alerts</div>
+        <div class="feat-text">when leadership and the team vote differently by more than 20 points, findout fires an alert. that gap is almost always the most important conversation that week.</div>
+      </div>
+      <div class="feat-card reveal" style="transition-delay:.24s">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F5EDE3" stroke-width="1.8" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="feat-title">team segmentation</div>
+        <div class="feat-text">break signal down by department, tenure, or seniority. does engineering see something product doesn't? findout shows you exactly where the cracks are.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- DECK SECTION -->
+<section class="deck-section">
+  <div class="section-inner">
+    <div class="deck-grid">
+      <div class="deck-cards-wrap reveal">
+        <div class="deck-card fun">
+          <div class="dc-cat fun">fun</div>
+          <div class="dc-q">"Where will the Christmas party be?"</div>
+          <div class="dc-tone fun">high participation</div>
+        </div>
+        <div class="deck-card sentiment">
+          <div class="dc-cat sentiment">sentiment</div>
+          <div class="dc-q">"Is the team happy with the new process?"</div>
+          <div class="dc-tone sentiment">safe feedback</div>
+        </div>
+        <div class="deck-card bold">
+          <div class="dc-cat bold">bold</div>
+          <div class="dc-q">"Will we hit our Q3 revenue target?"</div>
+          <div class="dc-tone bold">leadership signal</div>
+        </div>
+        <div class="deck-card strategy">
+          <div class="dc-cat strategy">strategy</div>
+          <div class="dc-q">"Is the roadmap actually realistic?"</div>
+          <div class="dc-tone strategy">engineering truth</div>
+        </div>
+      </div>
+
+      <div class="deck-copy reveal" style="transition-delay:.15s">
+        <div class="deck-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+          the findout deck
+        </div>
+        <div class="section-label">zero blank page problem</div>
+        <h2 class="section-title">30 cards.<br><em>instant culture.</em></h2>
+        <p class="section-sub">the hardest part of any new tool is knowing how to start. the deck gives you 30 proven questions, sorted by category, ready to run on day one.</p>
+        <p style="font-size:13px;color:var(--t3);line-height:1.7;margin-bottom:1.5rem">the sequencing is the product: fun questions first to build habit and trust, sentiment questions to unlock honest feedback, bold ones once people believe the system is real. <strong style="color:var(--t2);font-weight:500">included in all paid tiers.</strong></p>
+        <a href="#" class="btn-primary">get the deck →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- QUOTE -->
+<div class="quote-section reveal">
+  <p class="quote-text">"the findout poll on our Q3 target showed 38% confidence. leadership was at 90%. we were right to be worried, and we found out early enough to do something about it."</p>
+  <p class="quote-attr"><strong>Sarah K.</strong>, Chief of Staff · 300-person SaaS company</p>
+</div>
+
+
+<!-- PRICING -->
+<section id="pricing" class="pricing-section">
+  <div class="section-inner">
+    <div class="reveal" style="text-align:center">
+      <div class="section-label">pricing</div>
+      <h2 class="section-title">straightforward.<br><em>no surprises.</em></h2>
+      <p style="font-size:15px;color:var(--t3);margin-top:.5rem">flat pricing. no per-seat nonsense. more participants = better signal.</p>
+    </div>
+    <div class="pricing-grid">
+
+      <div class="price-card reveal">
+        <div class="price-badge pb-free">free forever</div>
+        <div class="price-plan">self-hosted</div>
+        <div class="price-num">€0</div>
+        <div class="price-per">you run the infra · unlimited people</div>
+        <hr class="price-divider"/>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>unlimited polls</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>all anonymity modes</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>admin approval flow</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>community support</div>
+        <a href="#" class="price-btn pb-outline">get started free →</a>
+      </div>
+
+      <div class="price-card reveal" style="transition-delay:.08s">
+        <div class="price-badge pb-starter">starter</div>
+        <div class="price-plan">hosted</div>
+        <div class="price-num">€249</div>
+        <div class="price-per">/ month flat · up to 150 people</div>
+        <hr class="price-divider"/>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>everything in free</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>we host it, zero devops</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>slack integration</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>basic calibration scores</div>
+        <div class="price-feature"><div class="pf-check pfc-free"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#C4533A" stroke-width="1.5" stroke-linecap="round"/></svg></div>the findout deck included</div>
+        <a href="#" class="price-btn pb-outline">get started →</a>
+      </div>
+
+      <div class="price-card featured reveal" style="transition-delay:.16s">
+        <div class="price-badge pb-pop">most popular</div>
+        <div class="price-plan">pro</div>
+        <div class="price-num">€590</div>
+        <div class="price-per">/ month flat · up to 500 people</div>
+        <hr class="price-divider"/>
+        <div class="price-feature"><div class="pf-check pfc-feat"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#E8A87C" stroke-width="1.5" stroke-linecap="round"/></svg></div>everything in starter</div>
+        <div class="price-feature"><div class="pf-check pfc-feat"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#E8A87C" stroke-width="1.5" stroke-linecap="round"/></svg></div>divergence alerts</div>
+        <div class="price-feature"><div class="pf-check pfc-feat"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#E8A87C" stroke-width="1.5" stroke-linecap="round"/></svg></div>team segmentation</div>
+        <div class="price-feature"><div class="pf-check pfc-feat"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#E8A87C" stroke-width="1.5" stroke-linecap="round"/></svg></div>notion sync</div>
+        <div class="price-feature"><div class="pf-check pfc-feat"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#E8A87C" stroke-width="1.5" stroke-linecap="round"/></svg></div>quarterly strategy session</div>
+        <a href="#" class="price-btn pb-fill">get started →</a>
+      </div>
+
+      <div class="price-card reveal" style="transition-delay:.24s">
+        <div class="price-badge pb-ent">enterprise</div>
+        <div class="price-plan">custom</div>
+        <div class="price-num" style="font-size:32px;letter-spacing:-1.5px">let's<br>talk</div>
+        <div class="price-per">annual contract · 500+ people</div>
+        <hr class="price-divider"/>
+        <div class="price-feature"><div class="pf-check pfc-ent"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#6B5C50" stroke-width="1.5" stroke-linecap="round"/></svg></div>everything in pro</div>
+        <div class="price-feature"><div class="pf-check pfc-ent"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#6B5C50" stroke-width="1.5" stroke-linecap="round"/></svg></div>SSO / SAML + audit logs</div>
+        <div class="price-feature"><div class="pf-check pfc-ent"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#6B5C50" stroke-width="1.5" stroke-linecap="round"/></svg></div>survey design consulting</div>
+        <div class="price-feature"><div class="pf-check pfc-ent"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#6B5C50" stroke-width="1.5" stroke-linecap="round"/></svg></div>dedicated CSM</div>
+        <div class="price-feature"><div class="pf-check pfc-ent"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="#6B5C50" stroke-width="1.5" stroke-linecap="round"/></svg></div>benchmark data access</div>
+        <a href="#" class="price-btn pb-outline">book a call →</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-glow"></div>
+  <h2 class="cta-title reveal">stop guessing<br>what your team <em>thinks.</em></h2>
+  <p class="cta-sub reveal">self-hosted. set up in 10 minutes. no card required.</p>
+  <div class="cta-actions reveal">
+    <a href="#" class="btn-light">get early access →</a>
+    <a href="#" class="btn-ghost-light">read the docs ↗</a>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">
+    <svg width="22" height="24" viewBox="0 0 52 56" fill="none">
+      <rect x="2" y="2" width="42" height="34" rx="11" fill="#C4533A"/>
+      <circle cx="14" cy="19" r="3.8" fill="#F5EDE3"/>
+      <circle cx="24" cy="19" r="3.8" fill="#F5EDE3" opacity="0.6"/>
+      <circle cx="34" cy="19" r="3.8" fill="#F5EDE3" opacity="0.25"/>
+      <path d="M10 36 L2 52 L22 36Z" fill="#C4533A"/>
+    </svg>
+    <span class="footer-logo-text">findout</span>
+  </div>
+  <div class="footer-links">
+    <a href="#">github</a>
+    <a href="#">docs</a>
+    <a href="#">privacy</a>
+    <a href="#">x / twitter</a>
+  </div>
+  <div class="footer-copy">© 2025 findout. time to find out.</div>
+</footer>
+
+
+<script>
+  // Hero bars
+  setTimeout(() => {
+    document.getElementById('heroYes').style.width = '37%';
+    document.getElementById('heroNo').style.width  = '63%';
+  }, 700);
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // How it works stepper
+  const steps = document.querySelectorAll('.hiw-step');
+  function setStep(i) { steps.forEach((s,j) => s.classList.toggle('active', j===i)); }
+  let cur = 0;
+  setInterval(() => { cur = (cur+1)%steps.length; setStep(cur); }, 3200);
+</script>
+</body>
+</html>
